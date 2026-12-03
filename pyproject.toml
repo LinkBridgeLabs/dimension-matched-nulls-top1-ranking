@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "npj-screen-audit"
-version = "0.3.2"
+version = "0.4.0"
 description = "Python companion to the study of dimension-matched null models for context-aware compound ranking in TOP1-inhibitor combination screens."
 readme = "README.md"
 license = "MIT"
@@ -18,6 +18,12 @@ Releases = "https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranki
 
 [project.optional-dependencies]
 evaluate = ["numpy>=1.22"]
+train = [
+    "numpy>=1.26.4,<3",
+    "pandas>=1.5.3,<4",
+    "scikit-learn>=1.3,<2",
+    "xgboost>=3.2.0,<3.3",
+]
 
 [project.scripts]
 screen-audit = "screen_audit.cli:main"

@@ -2,15 +2,50 @@
 
 **English** · [简体中文](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/blob/main/README.zh-CN.md)
 
-This Python tool helps cancer pharmacology researchers **look up measured drug combinations and evaluate how well a model selects partners for a TOP1 inhibitor**. With a cancer type, you can see which partners were tested, how they performed relative to the screen average, and whether different screens supported the same finding. With held-out predictions, you can check how often a shortlist of one or two partners captured a top measured response.
+Use your combination-screen measurements and cell-line expression profiles to test whether molecular context improves partner selection. The tool trains the paper’s models, evaluates them on held-out cells and refits them after permuting whole molecular profiles. It also accepts existing predictions and includes a searchable summary of the published screens.
 
 | What do you want to do? | What you provide | What you get |
 |---|---|---|
+| Train on your own screen | Combination responses and one expression profile per cell line | Out-of-fold scores, ranking metrics, shortlist hit rates and a dimension-matched permutation test. [Training guide](#train-on-your-own-screen) |
 | Look up the evidence for a cancer type | A cancer name, such as `breast` | A report with measured partners, TOP1 inhibitors, cell counts and response intervals. The lookup covers 41 compound–cancer pairs across 12 cancer types in GDSC. |
 | Compare shortlists in the original study | A shortlist size of 1 or 2, optionally a screening panel | Hit counts and rates for the identity-only and tumor-context models, with a paired interval for their difference. The pooled benchmark covers 583 held-out tasks across 447 cell lines. |
 | Evaluate your own models | A CSV with a measured response and two held-out model scores per candidate | The same shortlist comparison on your data. Try six held-out NCI-ALMANAC cell lines or inspect the smaller synthetic template. [Measured example](examples/almanac_held_out.csv) · [Template](examples/held_out_example.csv) |
 
 The built-in reports describe historical **free-drug** screens. You can check the two primary permutation statistics from 200 archived draws in the source download using Python’s standard library. [How to check the paper’s main result](#check-the-main-study-result)
+
+## Train on your own screen
+
+Start with two UTF-8 CSV files. Each response should already be an assay-level combination measurement, such as a Bliss score, on a scale where larger values rank higher. Use one comparable assay metric within each panel and anchor. If smaller values indicate stronger activity, reverse their direction first. Use the same identifiers for each cell and compound across files and resolve drug aliases before training.
+
+| Input | Columns and units |
+|---|---|
+| [responses.csv](examples/training/responses.csv) | One row per measurement: `panel,cell_id,anchor_id,candidate_id,response`. Repeated measurements are supported. Optionally mark composite drug partners with `is_composite` (true/false or 1/0). |
+| [expression.csv](examples/training/expression.csv) | One row per `cell_id`, one numeric column per gene or other molecular feature. Supply comparable processed measurements across cells. Blank or NA feature values are imputed within training folds. An optional `lineage` column provides groups for validation. |
+
+From a clone or extracted release source, install the training extra. Python 3.11 with the supplied constraints gives the paper’s numerical environment. The example is **synthetic** and includes 18 cells and six candidate partners.
+
+```sh
+python -m pip install -c examples/training/paper-constraints.txt '.[train]'
+screen-audit train --responses examples/training/responses.csv --expression examples/training/expression.csv --output demo_run --permutations 3
+```
+
+For your analysis, replace the two file paths and use a fresh output directory. Omit `--permutations` to run all **200** draws. Three draws exercise the workflow and give a minimum possible permutation p value of 0.25. The primary evaluation needs at least two cells with usable training data and at least one task with five distinct candidates and differing responses. A task is one panel, cell and anchor.
+
+**What is fitted.** Within each panel–anchor group, the program standardizes recorded responses by their sample mean and standard deviation, then drops composite partners and averages technical repeats. This defines the retrospective response scale across all measurements in that group. Cells missing from the expression table are counted and excluded. Each validation fold learns its own feature imputation values and drug-identity priors. The program fits an identity-only and a context-augmented XGBoost pairwise ranker. It also fits the paper’s pointwise residual model and compares it with its training-fold partner–anchor mean. Supplying only RNA evaluates the RNA features you provide. The paper's primary molecular block included 98 measurements across multiple modalities.
+
+**What is evaluated.** The primary analysis holds out whole cells in five folds (fewer when fewer cells are available). At each permutation it reassigns entire profiles among cells, including missing values, keeps the same folds, and refits both context models. For each comparison it reports NDCG@5, pairwise accuracy, the paired difference and its cell-cluster bootstrap interval, the null distribution, and a one-sided add-one p value. To request the paper’s additional observed-data holdouts, add `--extra-cv lineage panel anchor` or select individual groups. Each requested grouping needs at least two distinct groups. Panel and anchor summaries report the range of held-out group means. The permutation test uses the primary cell holdout.
+
+**Reading a run.** Open `summary.json` for estimates, permutation p values and the two shortlist budgets. The observed difference answers whether context improved on drug identity. The permutation p value asks whether the observed difference was unusually high compared with equally large shuffled feature blocks. `oof_predictions.csv` contains both observed model comparisons and one fold per cell. `per_query_metrics.csv`, `folds.csv` and `permutation_draws.csv` give task scores, fit counts and every null draw. Input-file hashes, software versions, seeds and exclusions are saved in the summary. For the two shortlist budgets, a hit means selecting a partner with the highest measured response in the held-out task.
+
+To refit the primary analysis on the original measurements when you have the manuscript supplement:
+
+```sh
+python examples/training/from_supplement.py /path/to/Supplementary_Data.zip paper_inputs
+screen-audit train --responses paper_inputs/responses.csv --expression paper_inputs/expression.csv --output paper_run
+```
+
+
+In the release check on the manuscript data, all 16,275 modeled measurements had the archived fold assignments under each of the four holdouts. The four prediction columns agreed within 3 × 10⁻⁸. The grouped-cell ranking and shortlist results agreed at the reported precision. The first full-profile permutation was also refitted on the paper inputs. Starting from raw responses changed the pointwise pairwise-accuracy gain by less than 2 × 10⁻⁷ because near ties are sensitive to rounding in the archived standardized response table. The synthetic example was run with all 200 draws.
 
 ## Install and run
 
@@ -23,9 +58,9 @@ python -m pip install .
 screen-audit report --cancer breast --budget 2
 ```
 
-To install without Git, download the wheel and run `python -m pip install ./npj_screen_audit-0.3.2-py3-none-any.whl` from the download directory. [Download v0.3.2](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/releases/tag/v0.3.2)
+To install without Git, download the wheel and run `python -m pip install ./npj_screen_audit-0.4.0-py3-none-any.whl` from the download directory. [Download v0.4.0](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/releases/tag/v0.4.0)
 
-The example files are in the source checkout. If you installed the wheel, download and extract the [versioned source ZIP](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/archive/refs/tags/v0.3.2.zip) and run the examples from its root.
+The example files are in the source checkout. If you installed the wheel, download and extract the [versioned source ZIP](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/archive/refs/tags/v0.4.0.zip) and run the examples from its root.
 
 The command line displays English by default. Use `--lang zh` before or after any subcommand for Simplified Chinese help and reports. Use `--lang en` to explicitly select English. The Python API and `--json` output use the same English field names and identifiers in either language.
 
@@ -153,7 +188,7 @@ python examples/permutation_check/verify.py
 | NDCG@5 | +0.00545 [−0.00150, +0.01274] | −0.00985 | 0/200 |
 | Pairwise accuracy | +0.00740 [−0.00424, +0.02025] | −0.02027 | 0/200 |
 
-For each metric, the one-sided permutation *p* is (0 + 1)/(200 + 1) = 0.00498. The observed gains exceed every shuffled gain. Both archived intervals for the gain over the identity-only model include zero. This check recomputes the null statistics from the published draws. Refitting the models uses the full supplement, scheduled for public release after manuscript acceptance.
+For each metric, the one-sided permutation *p* is (0 + 1)/(200 + 1) = 0.00498. The observed gains exceed every shuffled gain. Both archived intervals for the gain over the identity-only model include zero. This check recomputes the null statistics from the published draws. To refit on the study inputs, use the supplement adapter in the training guide. The full manuscript supplement is scheduled for public release after acceptance.
 
 To check the wider set of archived results, extract the manuscript’s `Supplementary_Data.zip`, use the Python environment specified in the supplement and run the following commands from the extracted archive root.
 
@@ -166,7 +201,7 @@ The final line reads `All manuscript-linked numerical checks passed.` The indivi
 
 ## Data provenance and tests
 
-To identify the software used in an analysis, report `npj-screen-audit` and its version. For v0.3.2, the tagged source and installable package are available together. [Software release v0.3.2](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/releases/tag/v0.3.2)
+To identify the software used in an analysis, report `npj-screen-audit` and its version. For v0.4.0, the tagged source and installable package are available together. [Software release v0.4.0](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/releases/tag/v0.4.0)
 
 The CSVs installed under `screen_audit/data/` contain aggregate estimates. In `Supplementary_Data.zip`, their sources are under `partner_level_reproducibility/outputs/`.
 
@@ -177,11 +212,11 @@ The CSVs installed under `screen_audit/data/` contain aggregate estimates. In `S
 | `technical_partner_units.csv` | Identity of the measured TOP1 inhibitor |
 | `partner_oof_predictions.csv.gz` | Budget evaluation using `target_z`, `pred_rank_partner_anchor` and `pred_rank_full` in the `leave_cell_out` scenario |
 
-The underlying screening data are from GDSC combinations and NCI-ALMANAC. Their source terms apply. The Python code is available under the [MIT License](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/blob/v0.3.2/LICENSE).
+The underlying screening data are from GDSC combinations and NCI-ALMANAC. Their source terms apply. The Python code is available under the [MIT License](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/blob/v0.4.0/LICENSE).
 
-To run the tests from the repository root, install the evaluation extra so that the test suite also exercises the cell-line bootstrap.
+To run the tests from the repository root, install the training extra to exercise the model-fitting and bootstrap tests.
 
 ```sh
-python -m pip install '.[evaluate]'
+python -m pip install '.[train]'
 python -m unittest discover -s tests
 ```

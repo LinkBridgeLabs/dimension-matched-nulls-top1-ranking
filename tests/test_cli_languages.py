@@ -35,7 +35,7 @@ class CLILanguageTests(unittest.TestCase):
             self.assertIn(value, result[1])
 
     def test_each_command_has_chinese_help(self):
-        for command in ([], ["report"], ["benchmark"], ["evaluate"], ["cancers"]):
+        for command in ([], ["report"], ["benchmark"], ["evaluate"], ["cancers"], ["train"]):
             with self.subTest(command=command):
                 code, help_text, errors = run_cli(*command, "--lang", "zh", "--help")
                 self.assertEqual((code, errors), (0, ""))

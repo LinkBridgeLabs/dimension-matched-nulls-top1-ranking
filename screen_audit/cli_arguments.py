@@ -81,9 +81,9 @@ def parse_arguments(argv=None):
     tr = parser.text
     parser.description = tr(
         "Companion to the study of dimension-matched null models for context-aware compound ranking. "
-        "Explore measured TOP1-inhibitor combinations and evaluate screening shortlists.",
+        "Train on combination responses and expression, evaluate screening shortlists, and explore measured combinations.",
         "背景感知化合物排序与维度匹配零模型研究的配套工具。"
-        "查询 TOP1 抑制剂联合筛选的实测证据，评估候选名单的命中表现。")
+        "从联合响应和表达数据训练模型，评估候选名单，查询实测组合。")
     commands = parser.add_subparsers(dest="command", required=True,
                                      title=tr("commands", "命令"),
                                      parser_class=partial(_Parser, lang=lang))
@@ -106,12 +106,34 @@ def parse_arguments(argv=None):
         "CSV using the schema in the README", "按使用说明中的列格式准备的 CSV 文件"))
     evaluate.add_argument("--panel", metavar=tr("PANEL", "面板"), help=tr(
         "select a panel within the supplied file", "指定输入文件中的一个筛选面板"))
+    train = commands.add_parser("train", help=tr(
+        "train and compare models on raw combination responses and cell profiles",
+        "从联合用药响应与细胞表达谱开始训练、交叉验证和置换检验"))
+    train.add_argument("--responses", required=True, metavar="CSV", help=tr(
+        "long-form combination response table", "长表格式的联合用药响应表"))
+    train.add_argument("--expression", required=True, metavar="CSV", help=tr(
+        "one numeric feature profile per cell line", "每个细胞系一行的数值特征表"))
+    train.add_argument("--output", required=True, metavar="DIR", help=tr(
+        "new output directory for results", "保存结果的新目录"))
+    train.add_argument("--folds", type=int, default=5, help=tr(
+        "number of grouped folds (default 5)", "分组交叉验证折数（默认 5）"))
+    train.add_argument("--permutations", type=int, default=200, help=tr(
+        "whole-profile permutation draws (default 200)", "整条表达谱的置换次数（默认 200）"))
+    train.add_argument("--resamples", type=int, default=2000, help=tr(
+        "bootstrap draws for primary ranking metrics (default 2000)", "主要排序指标的自助重采样次数（默认 2000）"))
+    train.add_argument("--threads", type=int, default=4, help=tr(
+        "CPU threads per fit (default 4)", "每次拟合使用的 CPU 线程数（默认 4）"))
+    train.add_argument("--seed", type=int, default=20260729, help=tr(
+        "model seed (permutations use seed + 1)", "模型种子（置换使用种子加 1）"))
+    train.add_argument("--extra-cv", choices=("lineage", "panel", "anchor"), nargs="+", action="extend", default=[], help=tr(
+        "additional observed-data holdouts; lineage requires expression metadata",
+        "额外的实测数据留出验证；按谱系留出需提供 lineage 列"))
     cancers = commands.add_parser("cancers", help=tr(
         "list cancer types in the study", "列出研究涵盖的癌种"))
     for cmd in (report, benchmark, evaluate):
         cmd.add_argument("--budget", type=int, choices=(1, 2), required=True, help=tr(
             "shortlist size per task", "每个任务可选的候选化合物数量"))
-    for cmd in (report, benchmark, evaluate, cancers):
+    for cmd in (report, benchmark, evaluate, cancers, train):
         cmd.add_argument("--json", action="store_true", help=tr(
             "emit machine-readable JSON with canonical identifiers", "输出保留标准标识符的机器可读 JSON"))
     return parser, parser.parse_args(argv), lang
