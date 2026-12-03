@@ -1,0 +1,16 @@
+query_id,cell_id,panel,candidate_id,observed,baseline_score,context_score
+task1,line1,example,A,0.9,0.7,0.8
+task1,line1,example,B,0.3,0.8,0.6
+task1,line1,example,C,0.2,0.4,0.5
+task1,line1,example,D,0.1,0.3,0.2
+task1,line1,example,E,-0.2,0.1,0.1
+task2,line2,example,A,0.2,0.9,0.8
+task2,line2,example,B,0.3,0.7,0.6
+task2,line2,example,C,0.5,0.5,0.9
+task2,line2,example,D,0.1,0.3,0.3
+task2,line2,example,E,-0.2,0.1,0.1
+task3,line3,example,A,0.7,0.6,0.3
+task3,line3,example,B,0.1,0.8,0.8
+task3,line3,example,C,0.4,0.3,0.9
+task3,line3,example,D,0.3,0.4,0.4
+task3,line3,example,E,-0.2,0.1,0.1

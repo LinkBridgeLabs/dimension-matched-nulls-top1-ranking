@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "npj-screen-audit"
+version = "0.2.0"
+description = "Inspect measured DDR candidate evidence and evaluate top-one or top-two screening shortlists."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/LinkBridgeLabs/npj-screen-audit"
+Releases = "https://github.com/LinkBridgeLabs/npj-screen-audit/releases"
+
+[project.optional-dependencies]
+evaluate = ["numpy>=1.22"]
+
+[project.scripts]
+screen-audit = "screen_audit.cli:main"
+
+[tool.setuptools]
+packages = ["screen_audit"]
+
+[tool.setuptools.package-data]
+screen_audit = ["data/*.csv"]
