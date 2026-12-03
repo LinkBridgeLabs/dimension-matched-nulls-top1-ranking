@@ -1,12 +1,16 @@
 # 维度匹配零模型揭示背景感知化合物排序中隐藏的特征信息：对公开 TOP1 抑制剂联合筛选的评估
 
-[English](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/blob/v0.3.1/README.md) · **简体中文**
+[English](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/blob/main/README.md) · **简体中文**
 
-论文英文题名为 *Dimension-matched null models reveal hidden feature information in context-aware compound ranking: an audit of public TOP1-inhibitor combination screens*。
+这个 Python 工具供肿瘤药理研究者**查询 TOP1 抑制剂联合用药的实测证据，评估模型挑选搭档化合物的表现**。输入癌种，可以看到哪些组合做过实验、响应相对筛选平均水平有多高，以及不同筛选是否支持同一发现。如果手上有模型对留出样本的预测，还可以检查每次只挑一两个候选时，模型有多大机会选中实测响应最高的搭档。
 
-在某一癌种中，哪些化合物与拓扑异构酶 I（TOP1）抑制剂联用时表现出高于平均水平的响应？如果每次筛选只能挑选一两个候选做后续实验，两种模型各有多大机会选中实测响应最高的候选？这个 Python 包用游离药物联合筛选的实测数据回答这两个问题。
+| 想做什么 | 需要提供什么 | 能得到什么 |
+|---|---|---|
+| 查询某一癌种的联合筛选证据 | 癌种名称，例如 `乳腺癌` | 报告列出实测搭档、联用的 TOP1 抑制剂、细胞系数和响应区间。查询涵盖 GDSC 中 12 个癌种的 41 个化合物–癌种组合。 |
+| 比较论文中两种模型挑选候选的表现 | 每次选 1 个或 2 个候选，也可指定筛选面板 | 得到仅用化合物身份的模型和加入肿瘤背景的模型各自的命中数、命中率，以及差值的配对区间。合并评估涵盖 447 个细胞系的 583 项留出任务。 |
+| 评估自己的模型 | 一份 CSV，每个候选对应一个实测响应和两组留出预测评分 | 在自己的数据上得到同样的候选名单比较。仓库附有可试跑的合成数据。[示例 CSV](examples/held_out_example.csv) |
 
-论文通过维度匹配零模型检验肿瘤背景特征为搭档化合物排序提供了多少信息。研究在细胞系之间置换整组肿瘤背景特征，将置换对照的排序表现与使用原始特征的结果进行比较。本配套工具可用于查询 12 个癌种中 41 个与 DNA 损伤应答有关的化合物–癌种组合，也可以比较两种排序模型在 447 个细胞系、583 个留出筛选任务上的表现。论文补充材料 **Supplementary Data** 收录了完整分析，包括模型训练、维度匹配的置换对照、敏感性分析和固定版本的输入数据。
+内置报告描述的是历史**游离药物**筛选。要核验论文题名中的维度匹配置换分析，需要使用论文补充材料 `Supplementary_Data.zip` 中的模型脚本和归档结果。[如何核验论文主结果](#核验论文主结果)
 
 ## 安装和首次运行
 
@@ -52,7 +56,9 @@ Olaparib both_modes_support
 在 583 个任务中，命中数从 317 增至 336
 ```
 
-报告按药名的字母顺序列出乳腺癌中合并分析为阳性的候选。奥拉帕利（Olaparib）在两种筛选模式下的区间均高于各自的参照值。AZD1775 只有锚定式筛选的区间高于参照值，AZD7762 仅有一种模式的实测记录。要查看该癌种所有符合条件的候选，可设置 `positives_only=False`。预算为 2 表示每个历史排序任务可以选两个候选。基准评估涵盖所选筛选数据集内的全部癌种。
+**如何读这个乳腺癌示例。** 共有 6 个符合条件的搭档，合并各筛选并进行多重检验校正后，3 个为阳性。奥拉帕利（Olaparib）在两项实测组合中的响应区间都高于各自的参照值：在 GDSC 锚定式筛选中与喜树碱（camptothecin）联用，在 GDSC 矩阵式筛选中与 SN-38 联用。AZD1775 仅在锚定式筛选中呈现这一结果。AZD7762 只有一种模式的记录。使用 `positives_only=False` 可以查看全部 6 个搭档。
+
+这 3 个名字按药名的字母顺序排列。“每次选 2 个”用于另一项覆盖所有癌种的历史评估。在 583 项任务中，仅用化合物身份的模型有 317 次选中实测响应最高的搭档，加入肿瘤背景的模型有 336 次。命中率相差 +3.26 个百分点，95% 区间为 −0.16 至 +6.63，包含零。
 
 ## Python 接口
 
@@ -115,7 +121,26 @@ screen-audit benchmark --budget 2 --supplement /path/to/Supplementary_Data.zip -
 screen-audit evaluate examples/held_out_example.csv --budget 2 --lang zh
 ```
 
+## 核验论文主结果
+
+论文英文题名为 *Dimension-matched null models reveal hidden feature information in context-aware compound ranking: an audit of public TOP1-inhibitor combination screens*。
+
+在已知搭档化合物和 TOP1 抑制剂身份的前提下，肿瘤背景特征还能为搭档排序提供多少信息？论文在细胞系之间置换整组背景特征，使特征的数量和分布保持一致，同时打乱特征与原细胞系的对应关系。
+
+如果已有论文补充文件 `Supplementary_Data.zip`，解压后可打开 `partner_level_reproducibility/outputs/control_permutation_summary.csv`。找到 `ranker` 的 `ndcg_at_5` 行，实测背景特征相对身份基线的排序指标增益为 +0.00545（95% 区间 −0.00150 至 +0.01274），200 次置换的平均增益为 −0.00985。实测特征的表现优于置换对照，与身份基线相比的净增益区间则包含零。
+
+要核验归档的数值结果，可使用补充材料指定的 Python 环境，在解压后的根目录运行以下命令。
+
+```sh
+cd partner_level_reproducibility
+python validate_reported_results.py
+```
+
+验证通过后，最后一行为 `All manuscript-linked numerical checks passed.`。各次置换的结果位于 `outputs/control_permutation_null_draws.csv`，重新拟合模型的脚本为 `run_null_and_power_controls.py`。Python 包中的 `benchmark --supplement` 命令读取已归档的留出预测，用于复算候选名单的命中率。
+
 ## 数据来源与测试
+
+报告使用的软件时，请注明包名 `npj-screen-audit` 和版本。v0.3.1 的版本页同时提供对应源码和安装包。[软件版本 v0.3.1](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/releases/tag/v0.3.1)
 
 包内 CSV 保存汇总估计值。对应源文件位于 `Supplementary_Data.zip` 的 `partner_level_reproducibility/outputs/` 目录中。
 

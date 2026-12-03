@@ -1,10 +1,16 @@
 # Dimension-matched null models reveal hidden feature information in context-aware compound ranking: an audit of public TOP1-inhibitor combination screens
 
-**English** · [简体中文](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/blob/v0.3.1/README.zh-CN.md)
+**English** · [简体中文](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/blob/main/README.zh-CN.md)
 
-Which partner compounds showed above-average responses when combined with a topoisomerase I (TOP1) inhibitor in a given cancer type? If a screen had room for only one or two follow-up experiments, how often would each model have selected a top-scoring partner? This Python package lets you examine both questions using measured free-drug combinations.
+This Python tool helps cancer pharmacology researchers **look up measured drug combinations and evaluate how well a model selects partners for a TOP1 inhibitor**. With a cancer type, you can see which partners were tested, how they performed relative to the screen average, and whether different screens supported the same finding. With held-out predictions, you can check how often a shortlist of one or two partners captured a top measured response.
 
-The study uses dimension-matched null models to test how much information tumor-context features carry for ranking partner compounds. It compares the observed ranking performance with controls that permute whole tumor-context vectors between cell lines. In this companion package, the candidate lookup covers 41 DNA damage response compound–cancer pairs across 12 cancer types. The shortlist benchmark compares two models on 583 held-out screening tasks across 447 cell lines. The manuscript’s **Supplementary Data** contain the full analysis, including model training, dimension-matched permutation controls, sensitivity analyses and frozen inputs.
+| What do you want to do? | What you provide | What you get |
+|---|---|---|
+| Look up the evidence for a cancer type | A cancer name, such as `breast` | A report with measured partners, TOP1 inhibitors, cell counts and response intervals. The lookup covers 41 compound–cancer pairs across 12 cancer types in GDSC. |
+| Compare shortlists in the original study | A shortlist size of 1 or 2, optionally a screening panel | Hit counts and rates for the identity-only and tumor-context models, with a paired interval for their difference. The pooled benchmark covers 583 held-out tasks across 447 cell lines. |
+| Evaluate your own models | A CSV with a measured response and two held-out model scores per candidate | The same shortlist comparison on your data. The repository includes a small synthetic input. [Example CSV](examples/held_out_example.csv) |
+
+The built-in reports describe historical **free-drug** screens. For the dimension-matched permutation analysis in the paper title, use the model scripts and frozen results in the manuscript’s `Supplementary_Data.zip`. [How to check the paper’s main result](#check-the-main-study-result)
 
 ## Install and run
 
@@ -50,7 +56,9 @@ Olaparib both_modes_support
 317 → 336 hits across 583 tasks
 ```
 
-The report lists all pooled-positive partners for breast cancer in alphabetical order. For olaparib, both screening intervals lie above their respective references. For AZD1775, only the anchor-mode interval is above its reference. AZD7762 was measured in one mode. Use `positives_only=False` to include every eligible partner. The budget of two applies to each historical ranking task. The benchmark combines all cancer types in the selected panel.
+**Reading the breast-cancer example.** Three of the six eligible partners are positive after pooling the screens and correcting for multiple testing. Olaparib’s response interval lies above its reference both with camptothecin in the GDSC anchor screen and with SN-38 in the GDSC matrix screen. AZD1775 shows this pattern only in the anchor screen. AZD7762 was measured in one mode. Use `positives_only=False` to inspect all six.
+
+The three names are listed alphabetically. The budget of two belongs to a separate historical comparison across all cancer types. With two slots per task, the identity-only model captured a highest-response partner in 317 of 583 tasks and the tumor-context model in 336. The hit-rate difference was +3.26 percentage points (95% interval −0.16 to +6.63). The interval includes zero.
 
 ## Choose an API entry point
 
@@ -113,7 +121,24 @@ screen-audit benchmark --budget 2 --supplement /path/to/Supplementary_Data.zip
 screen-audit evaluate examples/held_out_example.csv --budget 2
 ```
 
+## Check the main study result
+
+The paper asks whether tumor-context measurements help rank partners once the identities of the partner and the TOP1 inhibitor are known. Its null model shuffles whole tumor-context vectors between cell lines. This preserves the number and distribution of the features while breaking their original link to each cell line.
+
+If you have the manuscript’s `Supplementary_Data.zip`, extract it and open `partner_level_reproducibility/outputs/control_permutation_summary.csv`. For the `ranker` row with metric `ndcg_at_5`, the observed gain over the identity baseline is +0.00545 (95% interval −0.00150 to +0.01274). The mean gain across 200 shuffles is −0.00985. The measured features outperform the shuffled controls, while the interval for the gain over the identity-only model includes zero.
+
+To check the archived numerical results, use the Python environment specified in the supplement and run the following commands from the extracted archive root.
+
+```sh
+cd partner_level_reproducibility
+python validate_reported_results.py
+```
+
+The final line reads `All manuscript-linked numerical checks passed.` The individual permutations are in `outputs/control_permutation_null_draws.csv`. The model-refitting code is in `run_null_and_power_controls.py`. The package’s `benchmark --supplement` command reads the archived held-out predictions to recompute shortlist hit rates.
+
 ## Data provenance and tests
+
+To identify the software used in an analysis, report `npj-screen-audit` and its version. For v0.3.1, the tagged source and installable package are available together. [Software release v0.3.1](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/releases/tag/v0.3.1)
 
 The bundled CSVs contain aggregate estimates. In `Supplementary_Data.zip`, their sources are under `partner_level_reproducibility/outputs/`.
 
