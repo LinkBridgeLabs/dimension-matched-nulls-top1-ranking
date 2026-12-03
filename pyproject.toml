@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "npj-screen-audit"
-version = "0.3.0"
-description = "Inspect measured DDR candidate evidence and evaluate top-one or top-two screening shortlists."
+version = "0.3.1"
+description = "Python companion to the study of dimension-matched null models for context-aware compound ranking in TOP1-inhibitor combination screens."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -13,8 +13,8 @@ requires-python = ">=3.10"
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/LinkBridgeLabs/npj-screen-audit"
-Releases = "https://github.com/LinkBridgeLabs/npj-screen-audit/releases"
+Repository = "https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking"
+Releases = "https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/releases"
 
 [project.optional-dependencies]
 evaluate = ["numpy>=1.22"]

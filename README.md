@@ -1,23 +1,23 @@
-# TOP1 combination screen audit
+# Dimension-matched null models reveal hidden feature information in context-aware compound ranking: an audit of public TOP1-inhibitor combination screens
 
-**English** · [简体中文](https://github.com/LinkBridgeLabs/npj-screen-audit/blob/v0.3.0/README.zh-CN.md)
+**English** · [简体中文](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/blob/v0.3.1/README.zh-CN.md)
 
 Which partner compounds showed above-average responses when combined with a topoisomerase I (TOP1) inhibitor in a given cancer type? If a screen had room for only one or two follow-up experiments, how often would each model have selected a top-scoring partner? This Python package lets you examine both questions using measured free-drug combinations.
 
-The package accompanies the manuscript *Dimension-matched null models reveal hidden feature information in context-aware compound ranking: an audit of public TOP1-inhibitor combination screens*. The candidate lookup covers 41 DNA damage response compound–cancer pairs across 12 cancer types. The shortlist benchmark compares two models on 583 held-out screening tasks across 447 cell lines. The manuscript’s **Supplementary Data** contain the full analysis, including model training, dimension-matched permutation controls, sensitivity analyses and frozen inputs.
+The study uses dimension-matched null models to test how much information tumor-context features carry for ranking partner compounds. It compares the observed ranking performance with controls that permute whole tumor-context vectors between cell lines. In this companion package, the candidate lookup covers 41 DNA damage response compound–cancer pairs across 12 cancer types. The shortlist benchmark compares two models on 583 held-out screening tasks across 447 cell lines. The manuscript’s **Supplementary Data** contain the full analysis, including model training, dimension-matched permutation controls, sensitivity analyses and frozen inputs.
 
 ## Install and run
 
 Use Python 3.10 or newer. From a terminal, clone the repository and install the package in your Python environment. The built-in reports use only the standard library.
 
 ```sh
-git clone https://github.com/LinkBridgeLabs/npj-screen-audit.git
-cd npj-screen-audit
+git clone https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking.git
+cd dimension-matched-nulls-top1-ranking
 python -m pip install .
 screen-audit report --cancer breast --budget 2
 ```
 
-To install without Git, download the wheel and run `python -m pip install ./npj_screen_audit-0.3.0-py3-none-any.whl` from the download directory. [Download v0.3.0](https://github.com/LinkBridgeLabs/npj-screen-audit/releases/tag/v0.3.0)
+To install without Git, download the wheel and run `python -m pip install ./npj_screen_audit-0.3.1-py3-none-any.whl` from the download directory. [Download v0.3.1](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/releases/tag/v0.3.1)
 
 The command line displays English by default. Use `--lang zh` before or after any subcommand for Simplified Chinese help and reports. Use `--lang en` to explicitly select English. The Python API and `--json` output use the same English field names and identifiers in either language.
 
@@ -124,7 +124,7 @@ The bundled CSVs contain aggregate estimates. In `Supplementary_Data.zip`, their
 | `technical_partner_units.csv` | Identity of the measured TOP1 inhibitor |
 | `partner_oof_predictions.csv.gz` | Budget evaluation using `target_z`, `pred_rank_partner_anchor` and `pred_rank_full` in the `leave_cell_out` scenario |
 
-The underlying screening data are from GDSC combinations and NCI-ALMANAC. Their source terms apply. The Python code is available under the [MIT License](https://github.com/LinkBridgeLabs/npj-screen-audit/blob/v0.3.0/LICENSE).
+The underlying screening data are from GDSC combinations and NCI-ALMANAC. Their source terms apply. The Python code is available under the [MIT License](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/blob/v0.3.1/LICENSE).
 
 To run the tests from the repository root, install the evaluation extra so that the test suite also exercises the cell-line bootstrap.
 

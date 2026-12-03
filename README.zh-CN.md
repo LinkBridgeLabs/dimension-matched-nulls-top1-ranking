@@ -1,23 +1,25 @@
-# TOP1 抑制剂联合用药筛选审计
+# 维度匹配零模型揭示背景感知化合物排序中隐藏的特征信息：对公开 TOP1 抑制剂联合筛选的评估
 
-[English](https://github.com/LinkBridgeLabs/npj-screen-audit/blob/v0.3.0/README.md) · **简体中文**
+[English](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/blob/v0.3.1/README.md) · **简体中文**
+
+论文英文题名为 *Dimension-matched null models reveal hidden feature information in context-aware compound ranking: an audit of public TOP1-inhibitor combination screens*。
 
 在某一癌种中，哪些化合物与拓扑异构酶 I（TOP1）抑制剂联用时表现出高于平均水平的响应？如果每次筛选只能挑选一两个候选做后续实验，两种模型各有多大机会选中实测响应最高的候选？这个 Python 包用游离药物联合筛选的实测数据回答这两个问题。
 
-本工具配套论文 *Dimension-matched null models reveal hidden feature information in context-aware compound ranking: an audit of public TOP1-inhibitor combination screens*。读者可查询 12 个癌种中 41 个与 DNA 损伤应答有关的化合物–癌种组合，也可以比较两种排序模型在 447 个细胞系、583 个留出筛选任务上的表现。论文补充材料 **Supplementary Data** 收录了完整分析，包括模型训练、维度匹配的置换对照、敏感性分析和固定版本的输入数据。
+论文通过维度匹配零模型检验肿瘤背景特征为搭档化合物排序提供了多少信息。研究在细胞系之间置换整组肿瘤背景特征，将置换对照的排序表现与使用原始特征的结果进行比较。本配套工具可用于查询 12 个癌种中 41 个与 DNA 损伤应答有关的化合物–癌种组合，也可以比较两种排序模型在 447 个细胞系、583 个留出筛选任务上的表现。论文补充材料 **Supplementary Data** 收录了完整分析，包括模型训练、维度匹配的置换对照、敏感性分析和固定版本的输入数据。
 
 ## 安装和首次运行
 
 需要 Python 3.10 或更新版本。在终端克隆仓库，然后在自己的 Python 环境中安装。查询内置报告只需要 Python 标准库。
 
 ```sh
-git clone https://github.com/LinkBridgeLabs/npj-screen-audit.git
-cd npj-screen-audit
+git clone https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking.git
+cd dimension-matched-nulls-top1-ranking
 python -m pip install .
 screen-audit report --cancer 乳腺癌 --budget 2 --lang zh
 ```
 
-也可以下载 wheel 安装包，在下载目录运行 `python -m pip install ./npj_screen_audit-0.3.0-py3-none-any.whl`。[下载 v0.3.0](https://github.com/LinkBridgeLabs/npj-screen-audit/releases/tag/v0.3.0)
+也可以下载 wheel 安装包，在下载目录运行 `python -m pip install ./npj_screen_audit-0.3.1-py3-none-any.whl`。[下载 v0.3.1](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/releases/tag/v0.3.1)
 
 命令行默认显示英文。在任一子命令前后加上 `--lang zh`，即可查看简体中文帮助或报告。也可以用 `--lang en` 指定英文。Python API 和 `--json` 的输出在两种语言下都使用同一套英文字段名与标识符。
 
@@ -124,7 +126,7 @@ screen-audit evaluate examples/held_out_example.csv --budget 2 --lang zh
 | `technical_partner_units.csv` | 实测组合使用的 TOP1 抑制剂身份信息 |
 | `partner_oof_predictions.csv.gz` | 取 `leave_cell_out` 情形中的 `target_z`、`pred_rank_partner_anchor` 和 `pred_rank_full` 计算不同预算下的命中情况 |
 
-上游筛选数据来自 GDSC combinations 和 NCI-ALMANAC，依各自数据源的条款使用。Python 代码采用 [MIT 许可证](https://github.com/LinkBridgeLabs/npj-screen-audit/blob/v0.3.0/LICENSE)。
+上游筛选数据来自 GDSC combinations 和 NCI-ALMANAC，依各自数据源的条款使用。Python 代码采用 [MIT 许可证](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/blob/v0.3.1/LICENSE)。
 
 在仓库根目录运行以下命令。安装可选评估依赖后，测试也会覆盖按细胞系进行 Bootstrap 重采样的计算。
 

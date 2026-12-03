@@ -79,8 +79,11 @@ def parse_arguments(argv=None):
 
     parser = _Parser(prog="screen-audit", lang=lang)
     tr = parser.text
-    parser.description = tr("Explore measured candidate evidence and the practical value of screening shortlists.",
-                            "查询候选化合物的实测证据，评估筛选候选名单的命中表现。")
+    parser.description = tr(
+        "Companion to the study of dimension-matched null models for context-aware compound ranking. "
+        "Explore measured TOP1-inhibitor combinations and evaluate screening shortlists.",
+        "背景感知化合物排序与维度匹配零模型研究的配套工具。"
+        "查询 TOP1 抑制剂联合筛选的实测证据，评估候选名单的命中表现。")
     commands = parser.add_subparsers(dest="command", required=True,
                                      title=tr("commands", "命令"),
                                      parser_class=partial(_Parser, lang=lang))
