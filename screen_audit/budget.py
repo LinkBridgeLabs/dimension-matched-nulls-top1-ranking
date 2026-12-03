@@ -5,6 +5,8 @@ import math
 from collections import defaultdict
 from importlib.resources import files
 
+from .errors import InputError
+
 DEFAULT_RESAMPLES = 5000
 DEFAULT_SEED = 20261202
 BENCHMARK_PANELS = ("all", "gdsc_anchor", "gdsc_matrix", "almanac")
@@ -21,7 +23,7 @@ def _check_budget(budget):
 
 def _normalize_panel(panel):
     if not isinstance(panel, str) or not panel.strip():
-        raise ValueError("panel must be a nonempty screen name")
+        raise InputError("panel must be a nonempty screen name", "筛选面板名称不能为空。")
     return panel.strip().lower()
 
 
@@ -73,9 +75,10 @@ def _paired_interval(cells, resamples, seed):
     try:
         import numpy as np
     except ImportError as error:
-        raise ValueError(
-            'Install NumPy for the paired cell-cluster bootstrap '
-            '(python -m pip install numpy).'
+        raise InputError(
+            "Install NumPy for the paired cell-cluster bootstrap "
+            "(python -m pip install numpy).",
+            "按细胞系成组进行配对自助抽样需要 NumPy。请运行 python -m pip install numpy。"
         ) from error
     counts = np.array([cells[key][0] for key in sorted(cells)], dtype=np.int64)
     differences = np.array([cells[key][1] for key in sorted(cells)])
@@ -97,9 +100,10 @@ def _check_headings(headings, required):
     headings = headings or []
     missing = [name for name in required if name not in headings]
     if missing:
-        raise ValueError("Missing CSV columns: " + ", ".join(missing))
+        columns = ", ".join(missing)
+        raise InputError(f"Missing CSV columns: {columns}", f"CSV 缺少必需列：{columns}")
     if len(headings) != len(set(headings)):
-        raise ValueError("CSV column names must be unique")
+        raise InputError("CSV column names must be unique", "CSV 中的列名不能重复。")
 
 
 def _read_tasks(rows):
@@ -107,22 +111,27 @@ def _read_tasks(rows):
     queries = {}
     for line, row in rows:
         if None in row or any(row[col] is None or not row[col].strip() for col in COLUMNS):
-            raise ValueError(f"Missing value or unexpected extra field on CSV line {line}")
+            raise InputError(f"Missing value or unexpected extra field on CSV line {line}",
+                             f"CSV 第 {line} 行存在缺失值或多余字段。")
         query, cell, panel, candidate = (row[col].strip() for col in COLUMNS[:4])
         panel = panel.lower()
         try:
             outcome = tuple(float(row[col]) for col in COLUMNS[4:])
         except ValueError as error:
-            raise ValueError(f"Invalid numeric value on CSV line {line}") from error
+            raise InputError(f"Invalid numeric value on CSV line {line}",
+                             f"CSV 第 {line} 行包含无效数值。") from error
         if not all(math.isfinite(number) for number in outcome):
-            raise ValueError(f"Scores and observed response must be finite on CSV line {line}")
+            raise InputError(f"Scores and observed response must be finite on CSV line {line}",
+                             f"CSV 第 {line} 行的模型得分和实测反应值均须为有限数值。")
         if query not in queries:
             queries[query] = (cell, panel, {})
         assigned_cell, assigned_panel, candidates = queries[query]
         if (cell, panel) != (assigned_cell, assigned_panel):
-            raise ValueError(f"Query {query!r} spans multiple cells or panels on CSV line {line}")
+            raise InputError(f"Query {query!r} spans multiple cells or panels on CSV line {line}",
+                             f"CSV 第 {line} 行的任务 {query!r} 对应多个细胞系或筛选面板。")
         if candidate in candidates:
-            raise ValueError(f"Duplicate candidate {candidate!r} in query {query!r}")
+            raise InputError(f"Duplicate candidate {candidate!r} in query {query!r}",
+                             f"任务 {query!r} 中有重复的候选化合物 {candidate!r}。")
         candidates[candidate] = outcome
     return queries
 
@@ -145,7 +154,8 @@ def evaluate_file(path, budget: int, *, panel=None, resamples=DEFAULT_RESAMPLES,
             rows = ((reader.line_num, row) for row in reader)
             return _evaluate_rows(rows, budget, panel=panel, resamples=resamples, seed=seed)
         except csv.Error as error:
-            raise ValueError(f"Invalid CSV near line {reader.line_num}: {error}") from error
+            raise InputError(f"Invalid CSV near line {reader.line_num}: {error}",
+                             f"CSV 第 {reader.line_num} 行附近的格式有误，请检查分隔符和引号。") from error
 
 
 def _evaluate_rows(rows, budget, *, panel=None, resamples=DEFAULT_RESAMPLES, seed=DEFAULT_SEED):
@@ -158,7 +168,9 @@ def _evaluate_rows(rows, budget, *, panel=None, resamples=DEFAULT_RESAMPLES, see
     queries = _read_tasks(rows)
     panels = sorted({source for _, source, _ in queries.values()})
     if panels and selected_panel != "all" and selected_panel not in panels:
-        raise ValueError(f"Unknown panel {selected_panel!r} in this file. Available: {', '.join(panels)}")
+        available = ", ".join(panels)
+        raise InputError(f"Unknown panel {selected_panel!r} in this file. Available: {available}",
+                         f"文件中没有筛选面板 {selected_panel!r}。可选面板：{available}")
     cells = defaultdict(lambda: [0, 0.0])
     n_queries = excluded = observed_ties = baseline_ties = context_ties = 0
     baseline_hits = context_hits = 0.0
@@ -183,7 +195,8 @@ def _evaluate_rows(rows, budget, *, panel=None, resamples=DEFAULT_RESAMPLES, see
         baseline_ties += baseline_tie
         context_ties += context_tie
     if not n_queries:
-        raise ValueError(f"No eligible tasks in panel {selected_panel!r} with at least five candidates")
+        raise InputError(f"No eligible tasks in panel {selected_panel!r} with at least five candidates",
+                         f"面板 {selected_panel!r} 中没有候选数达到五个的任务。")
     low, high = _paired_interval(cells, resamples, seed)
     notes = ["Interpret as a held-out benchmark only if both input scores were generated out of sample."]
     if len(cells) == 1:

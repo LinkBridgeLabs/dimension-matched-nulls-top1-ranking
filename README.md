@@ -1,5 +1,7 @@
 # TOP1 combination screen audit
 
+**English** · [简体中文](https://github.com/LinkBridgeLabs/npj-screen-audit/blob/v0.3.0/README.zh-CN.md)
+
 Which partner compounds showed above-average responses when combined with a topoisomerase I (TOP1) inhibitor in a given cancer type? If a screen had room for only one or two follow-up experiments, how often would each model have selected a top-scoring partner? This Python package lets you examine both questions using measured free-drug combinations.
 
 The package accompanies the manuscript *Dimension-matched null models reveal hidden feature information in context-aware compound ranking: an audit of public TOP1-inhibitor combination screens*. The candidate lookup covers 41 DNA damage response compound–cancer pairs across 12 cancer types. The shortlist benchmark compares two models on 583 held-out screening tasks across 447 cell lines. The manuscript’s **Supplementary Data** contain the full analysis, including model training, dimension-matched permutation controls, sensitivity analyses and frozen inputs.
@@ -15,7 +17,15 @@ python -m pip install .
 screen-audit report --cancer breast --budget 2
 ```
 
-For an installation without Git, download the wheel from the [v0.2.0 release](https://github.com/LinkBridgeLabs/npj-screen-audit/releases/tag/v0.2.0) and run `python -m pip install ./npj_screen_audit-0.2.0-py3-none-any.whl` from the download directory.
+To install without Git, download the wheel and run `python -m pip install ./npj_screen_audit-0.3.0-py3-none-any.whl` from the download directory. [Download v0.3.0](https://github.com/LinkBridgeLabs/npj-screen-audit/releases/tag/v0.3.0)
+
+The command line displays English by default. Use `--lang zh` before or after any subcommand for Simplified Chinese help and reports. Use `--lang en` to explicitly select English. The Python API and `--json` output use the same English field names and identifiers in either language.
+
+```sh
+screen-audit --lang zh --help
+screen-audit report --lang zh --help
+screen-audit --lang zh report --cancer breast --budget 2
+```
 
 The same report is available in Python.
 
@@ -40,7 +50,7 @@ Olaparib both_modes_support
 317 → 336 hits across 583 tasks
 ```
 
-**中文试用。** 癌种也可以直接输入 `get_report("乳腺癌", budget=2)`。默认显示该癌种合并分析阳性的所有候选，按药名排列。奥拉帕利在两种模式下的区间都高于各自参照，AZD1775 主要由锚定式筛选支持，AZD7762 只有一种模式的实测记录。预算为 2 表示每个历史任务可选两个。命中率基于所选面板的全部癌种，默认是 317/583（身份基线）和 336/583（加入背景）。用 `positives_only=False` 可查看该癌种全部结果。
+The report lists all pooled-positive partners for breast cancer in alphabetical order. For olaparib, both screening intervals lie above their respective references. For AZD1775, only the anchor-mode interval is above its reference. AZD7762 was measured in one mode. Use `positives_only=False` to include every eligible partner. The budget of two applies to each historical ranking task. The benchmark combines all cancer types in the selected panel.
 
 ## Choose an API entry point
 
@@ -68,7 +78,7 @@ Rates and differences in the Python results are fractions. Multiply `delta`, `ci
 
 ## Recompute results or bring your own predictions
 
-Install the optional NumPy dependency for calculating cell-cluster intervals: from the extracted source directory run `python -m pip install '.[evaluate]'`, or run `python -m pip install numpy` in an environment where the tool is installed.
+To compute intervals by resampling cell lines, install NumPy. Run `python -m pip install '.[evaluate]'` from the source directory, or run `python -m pip install numpy` if you installed the wheel.
 
 ```python
 from screen_audit import replay_benchmark, evaluate_file
@@ -114,7 +124,7 @@ The bundled CSVs contain aggregate estimates. In `Supplementary_Data.zip`, their
 | `technical_partner_units.csv` | Identity of the measured TOP1 inhibitor |
 | `partner_oof_predictions.csv.gz` | Budget evaluation using `target_z`, `pred_rank_partner_anchor` and `pred_rank_full` in the `leave_cell_out` scenario |
 
-The underlying screening data are from GDSC combinations and NCI-ALMANAC. Their source terms apply. The Python code is available under the [MIT License](LICENSE).
+The underlying screening data are from GDSC combinations and NCI-ALMANAC. Their source terms apply. The Python code is available under the [MIT License](https://github.com/LinkBridgeLabs/npj-screen-audit/blob/v0.3.0/LICENSE).
 
 To run the tests from the repository root, install the evaluation extra so that the test suite also exercises the cell-line bootstrap.
 

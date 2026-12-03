@@ -3,6 +3,8 @@
 import csv
 from importlib.resources import files
 
+from .errors import InputError
+
 
 _CANCER_ALIASES = {
     "B-Cell Non-Hodgkin's Lymphoma": ("B-cell NHL", "B细胞非霍奇金淋巴瘤"),
@@ -31,12 +33,13 @@ def _normalize(name):
 
 def _canonical_cancer(name):
     if not isinstance(name, str) or not name.strip():
-        raise ValueError("cancer must be a nonempty cancer name or alias")
+        raise InputError("cancer must be a nonempty cancer name or alias", "请输入癌种名称或别名。")
     key = _normalize(name)
     for label, aliases in _CANCER_ALIASES.items():
         if any(_normalize(alias) == key for alias in (label, *aliases)):
             return label
-    raise ValueError(f"Unknown cancer context {name!r}. Available: {', '.join(list_cancers())}.")
+    raise InputError(f"Unknown cancer context {name!r}. Available: {', '.join(list_cancers())}.",
+                     f"未找到癌种 {name!r}。运行 screen-audit cancers --lang zh 查看可选癌种。")
 
 
 def _pooled_status(mean_z, q_bh):

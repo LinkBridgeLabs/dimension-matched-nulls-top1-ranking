@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "npj-screen-audit"
-version = "0.2.0"
+version = "0.3.0"
 description = "Inspect measured DDR candidate evidence and evaluate top-one or top-two screening shortlists."
 readme = "README.md"
 license = "MIT"
