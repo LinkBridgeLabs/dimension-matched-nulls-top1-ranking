@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "npj-screen-audit"
-version = "0.3.1"
+version = "0.3.2"
 description = "Python companion to the study of dimension-matched null models for context-aware compound ranking in TOP1-inhibitor combination screens."
 readme = "README.md"
 license = "MIT"

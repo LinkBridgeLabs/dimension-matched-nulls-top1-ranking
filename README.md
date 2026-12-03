@@ -8,9 +8,9 @@ This Python tool helps cancer pharmacology researchers **look up measured drug c
 |---|---|---|
 | Look up the evidence for a cancer type | A cancer name, such as `breast` | A report with measured partners, TOP1 inhibitors, cell counts and response intervals. The lookup covers 41 compound–cancer pairs across 12 cancer types in GDSC. |
 | Compare shortlists in the original study | A shortlist size of 1 or 2, optionally a screening panel | Hit counts and rates for the identity-only and tumor-context models, with a paired interval for their difference. The pooled benchmark covers 583 held-out tasks across 447 cell lines. |
-| Evaluate your own models | A CSV with a measured response and two held-out model scores per candidate | The same shortlist comparison on your data. The repository includes a small synthetic input. [Example CSV](examples/held_out_example.csv) |
+| Evaluate your own models | A CSV with a measured response and two held-out model scores per candidate | The same shortlist comparison on your data. Try six held-out NCI-ALMANAC cell lines or inspect the smaller synthetic template. [Measured example](examples/almanac_held_out.csv) · [Template](examples/held_out_example.csv) |
 
-The built-in reports describe historical **free-drug** screens. For the dimension-matched permutation analysis in the paper title, use the model scripts and frozen results in the manuscript’s `Supplementary_Data.zip`. [How to check the paper’s main result](#check-the-main-study-result)
+The built-in reports describe historical **free-drug** screens. You can check the two primary permutation statistics from 200 archived draws in the source download using Python’s standard library. [How to check the paper’s main result](#check-the-main-study-result)
 
 ## Install and run
 
@@ -23,7 +23,9 @@ python -m pip install .
 screen-audit report --cancer breast --budget 2
 ```
 
-To install without Git, download the wheel and run `python -m pip install ./npj_screen_audit-0.3.1-py3-none-any.whl` from the download directory. [Download v0.3.1](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/releases/tag/v0.3.1)
+To install without Git, download the wheel and run `python -m pip install ./npj_screen_audit-0.3.2-py3-none-any.whl` from the download directory. [Download v0.3.2](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/releases/tag/v0.3.2)
+
+The example files are in the source checkout. If you installed the wheel, download and extract the [versioned source ZIP](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/archive/refs/tags/v0.3.2.zip) and run the examples from its root.
 
 The command line displays English by default. Use `--lang zh` before or after any subcommand for Simplified Chinese help and reports. Use `--lang en` to explicitly select English. The Python API and `--json` output use the same English field names and identifiers in either language.
 
@@ -84,6 +86,21 @@ The `budget` and `panel` arguments apply to the benchmark. A hit means that at l
 
 Rates and differences in the Python results are fractions. Multiply `delta`, `ci_low` and `ci_high` by 100 to report percentage points. Panel-specific results are exploratory. Transfer to exatecan combinations or ADCs requires separate evidence.
 
+## Work through a measured NCI-ALMANAC example
+
+This CSV contains held-out predictions from the study and the corresponding measured responses. The example takes the first six eligible cell lines in sorted DepMap ID order, keeping all candidates in every eligible ALMANAC task for those cells. Selection uses IDs and the study’s minimum of five candidates per task. The six cell lines each have one SN-38 and one topotecan task, giving 12 complete tasks and 1,183 candidate observations. The `observed` column is the study’s standardized response derived from measured ComboScores. The two score columns are predictions made with the corresponding cell line held out. [Example CSV](examples/almanac_held_out.csv) · [NCI-ALMANAC](https://www.cancer.gov/news-events/cancer-currents-blog/2017/nci-almanac-drug-combinations)
+
+From the source directory, install the evaluation extra and run the example.
+
+```sh
+python -m pip install '.[evaluate]'
+screen-audit evaluate examples/almanac_held_out.csv --panel almanac --budget 2
+```
+
+Each model selects a highest-response partner in **2/12 tasks (16.67%)**. Only one of those hits is shared. For example, the context model alone hits for cell line `ACH-000090` with SN-38, and the identity baseline alone hits for `ACH-000147` with topotecan. The paired hit-rate difference is 0.00 percentage points, with a 95% cell-line bootstrap interval of −25.00 to +25.00. This small subset illustrates how to read an evaluation of historical predictions. Use the full panel benchmark for the study’s ALMANAC estimates.
+
+To regenerate the exact CSV from the full supplementary archive, run `python examples/extract_almanac_example.py Supplementary_Data.zip regenerated.csv`. [Extraction script and column mapping](examples/extract_almanac_example.py)
+
 ## Recompute results or bring your own predictions
 
 To compute intervals by resampling cell lines, install NumPy. Run `python -m pip install '.[evaluate]'` from the source directory, or run `python -m pip install numpy` if you installed the wheel.
@@ -125,9 +142,20 @@ screen-audit evaluate examples/held_out_example.csv --budget 2
 
 The paper asks whether tumor-context measurements help rank partners once the identities of the partner and the TOP1 inhibitor are known. Its null model shuffles whole tumor-context vectors between cell lines. This preserves the number and distribution of the features while breaking their original link to each cell line.
 
-If you have the manuscript’s `Supplementary_Data.zip`, extract it and open `partner_level_reproducibility/outputs/control_permutation_summary.csv`. For the `ranker` row with metric `ndcg_at_5`, the observed gain over the identity baseline is +0.00545 (95% interval −0.00150 to +0.01274). The mean gain across 200 shuffles is −0.00985. The measured features outperform the shuffled controls, while the interval for the gain over the identity-only model includes zero.
+From the repository root, run the offline check with Python 3.10 or newer. It reads the original ranker’s two summary rows and the per-draw differences included in the repository. [Verification script and CSVs](examples/permutation_check)
 
-To check the archived numerical results, use the Python environment specified in the supplement and run the following commands from the extracted archive root.
+```sh
+python examples/permutation_check/verify.py
+```
+
+| Ranking metric | Observed gain over the identity baseline (archived 95% interval) | Recomputed mean gain under permutation | Draws at or above the observed gain |
+|---|---:|---:|---:|
+| NDCG@5 | +0.00545 [−0.00150, +0.01274] | −0.00985 | 0/200 |
+| Pairwise accuracy | +0.00740 [−0.00424, +0.02025] | −0.02027 | 0/200 |
+
+For each metric, the one-sided permutation *p* is (0 + 1)/(200 + 1) = 0.00498. The observed gains exceed every shuffled gain. Both archived intervals for the gain over the identity-only model include zero. This check recomputes the null statistics from the published draws. Refitting the models uses the full supplement, scheduled for public release after manuscript acceptance.
+
+To check the wider set of archived results, extract the manuscript’s `Supplementary_Data.zip`, use the Python environment specified in the supplement and run the following commands from the extracted archive root.
 
 ```sh
 cd partner_level_reproducibility
@@ -138,9 +166,9 @@ The final line reads `All manuscript-linked numerical checks passed.` The indivi
 
 ## Data provenance and tests
 
-To identify the software used in an analysis, report `npj-screen-audit` and its version. For v0.3.1, the tagged source and installable package are available together. [Software release v0.3.1](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/releases/tag/v0.3.1)
+To identify the software used in an analysis, report `npj-screen-audit` and its version. For v0.3.2, the tagged source and installable package are available together. [Software release v0.3.2](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/releases/tag/v0.3.2)
 
-The bundled CSVs contain aggregate estimates. In `Supplementary_Data.zip`, their sources are under `partner_level_reproducibility/outputs/`.
+The CSVs installed under `screen_audit/data/` contain aggregate estimates. In `Supplementary_Data.zip`, their sources are under `partner_level_reproducibility/outputs/`.
 
 | File | Use |
 |---|---|
@@ -149,7 +177,7 @@ The bundled CSVs contain aggregate estimates. In `Supplementary_Data.zip`, their
 | `technical_partner_units.csv` | Identity of the measured TOP1 inhibitor |
 | `partner_oof_predictions.csv.gz` | Budget evaluation using `target_z`, `pred_rank_partner_anchor` and `pred_rank_full` in the `leave_cell_out` scenario |
 
-The underlying screening data are from GDSC combinations and NCI-ALMANAC. Their source terms apply. The Python code is available under the [MIT License](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/blob/v0.3.1/LICENSE).
+The underlying screening data are from GDSC combinations and NCI-ALMANAC. Their source terms apply. The Python code is available under the [MIT License](https://github.com/LinkBridgeLabs/dimension-matched-nulls-top1-ranking/blob/v0.3.2/LICENSE).
 
 To run the tests from the repository root, install the evaluation extra so that the test suite also exercises the cell-line bootstrap.
 
